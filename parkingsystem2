@@ -1,0 +1,305 @@
+package parkingsystem2;
+
+
+import java.util.Scanner;
+import static parkingsystem2.Customer.addCustomer;
+
+
+public class Parkingsystem2 {
+    private static final Scanner sc = new Scanner(System.in);
+
+
+    public static void main(String[] args) {
+        
+        UserManager.loadFromFile();
+        ParkingSpotManager.load();
+        
+         UserManager.addUser("jana", 1212, Users.Role.ADMIN);
+
+
+        System.out.println("=== Welcome to Parking System ===");
+
+        while (true) {
+            System.out.println("\nSelect an action:");
+            System.out.println("1. Login as ADMIN");
+            System.out.println("2. Login as ENTRY OPERATOR");
+            System.out.println("3. Login as EXIT OPERATOR");
+            System.out.println("4. Login as CUSTOMER");
+            System.out.println("5. Exit program");
+
+            System.out.print("Choice: ");
+            String choice = sc.nextLine().trim();
+
+            switch (choice) {
+                case "1":
+                    AdminLogin();
+                    break;
+                case "2":
+                    EntryLogin();
+                    break;
+                case "3":
+                    ExitLogin();
+                    break;
+                case "4":
+                    CustomerMenu();
+                    break;
+                case "5":
+                    System.out.println("Saving data and exiting...");
+                    UserManager.saveToFile();
+                    ParkingSpotManager.save();
+                    System.out.println("Goodbye!");
+                    return;
+                default:
+                    System.out.println("Invalid choice. Try again.");
+            }
+        }
+    }
+
+    private static void AdminLogin() {
+        System.out.print("Admin username: ");
+        String name = sc.nextLine().trim();
+        System.out.print("Admin password (integer): ");
+        int pass = readIntInput();
+
+        if (!UserManager.login(name, pass, Users.Role.ADMIN)) {
+            System.out.println("Admin login failed.");
+            return;
+        }
+
+        Admin admin = new Admin(name, String.valueOf(pass)); 
+        while (true) {
+            System.out.println("\n--- Admin Menu ---");
+            System.out.println("1. Add user");
+            System.out.println("2. Delete user");
+            System.out.println("3. Show all users");
+            System.out.println("4. Add spot");
+            System.out.println("5. Delete spot");
+            System.out.println("6. Show all spots");
+            System.out.println("7. Logout");
+
+            System.out.print("Choice: ");
+            String c = sc.nextLine().trim();
+            switch (c) {
+                case "1":
+                    System.out.print("New user name: ");
+                    String newName = sc.nextLine().trim();
+                    System.out.print("New user password (integer): ");
+                    int newPass = readIntInput();
+                    System.out.println("Select role: 1=ADMIN  2=ENTRY  3=EXIT");
+                    String r = sc.nextLine().trim();
+                    Users.Role newRole = Users.Role.none;
+                    if (r.equals("1")) newRole = Users.Role.ADMIN;
+                    else if (r.equals("2")) newRole = Users.Role.ENTRY;
+                    else if (r.equals("3")) newRole = Users.Role.EXIT;
+                    else {
+                        System.out.println("Invalid role selection.");
+                        break;
+                    }
+                    UserManager.addUser(newName, newPass, newRole);
+                    break;
+                case "2":
+                    System.out.print("User name to delete: ");
+                    String delName = sc.nextLine().trim();
+                    System.out.print("User password (integer): ");
+                    int delPass = readIntInput();
+                    System.out.println("Role of user to delete: 1=ADMIN  2=ENTRY  3=EXIT");
+                    String rr = sc.nextLine().trim();
+                    Users.Role delRole = Users.Role.none;
+                    if (rr.equals("1")) delRole = Users.Role.ADMIN;
+                    else if (rr.equals("2")) delRole = Users.Role.ENTRY;
+                    else if (rr.equals("3")) delRole = Users.Role.EXIT;
+                    else {
+                        System.out.println("Invalid role selection.");
+                        break;
+                    }
+                    UserManager.deleteUser(delName, delPass, delRole);
+                    break;
+                case "3":
+                    admin.toStringallusers();
+                    break;
+                case "4":
+                    System.out.print("Spot id to add: ");
+                    String spotAdd = sc.nextLine().trim();
+                    admin.AddSpots(spotAdd);
+                    break;
+                case "5":
+                    System.out.print("Spot id to delete: ");
+                    String spotDel = sc.nextLine().trim();
+                    admin.deleteSpots(spotDel);
+                    break;
+                case "6":
+                    admin.toStringallSpots();
+                    break;
+                case "7":
+                    System.out.println("Admin logged out.");
+                    UserManager.saveToFile();
+                    return;
+                default:
+                    System.out.println("Invalid option.");
+            }
+        }
+    }
+
+    private static void EntryLogin() {
+        System.out.print("Entry operator username: ");
+        String name = sc.nextLine().trim();
+        System.out.print("Entry operator password (integer): ");
+        int pass = readIntInput();
+
+        if (!UserManager.login(name, pass, Users.Role.ENTRY)) {
+            System.out.println("Entry operator login failed.");
+            return;
+        }
+
+        Entry entry = new Entry();
+
+        while (true) {
+            System.out.println("\n--- Entry Operator Menu ---");
+            System.out.println("1. Show free spots");
+            System.out.println("2. Show occupied spots");
+            System.out.println("3. Set spot to occupied");
+            System.out.println("4. Add Customer");
+            System.out.println("5. Logout");
+
+            System.out.print("Choice: ");
+            String c = sc.nextLine().trim();
+            switch (c) {
+                case "1":
+                    entry.showFreeSpots();
+                    break;
+                case "2":
+                    entry.showOccupiedSpots();
+                    break;
+                case "3":
+                    System.out.print("Spot ID to set as occupied: ");
+                    String spot = sc.nextLine().trim();
+                    boolean ok = entry.setSpotToOccupied(spot);
+                    if (ok) System.out.println("Spot set to occupied (if it existed).");
+                    break;
+                    
+                case "4":
+                       addCustomer();
+                    break;
+                case "5":
+                    System.out.println("Entry operator logged out.");
+                    UserManager.saveToFile();
+                    ParkingSpotManager.save();
+                    return;
+                default:
+                    System.out.println("Invalid option.");
+            }
+        }
+    }
+
+    private static void ExitLogin() {
+        System.out.print("Exit operator username: ");
+        String name = sc.nextLine().trim();
+        System.out.print("Exit operator password (integer): ");
+        int pass = readIntInput();
+
+        if (!UserManager.login(name, pass, Users.Role.EXIT)) {
+            System.out.println("Exit operator login failed.");
+            return;
+        }
+
+        Exit exit = new Exit();
+
+        while (true) {
+            System.out.println("\n--- Exit Operator Menu ---");
+            System.out.println("1. Set spot to free");
+            System.out.println("2. Show ticket details");
+            System.out.println("3. Mark ticket as paid");
+            System.out.println("4. Logout");
+
+            System.out.print("Choice: ");
+            String c = sc.nextLine().trim();
+            switch (c) {
+                case "1":
+                    System.out.print("Spot ID to free: ");
+                    String spotId = sc.nextLine().trim();
+                    exit.setToFree(spotId);
+                    break;
+                case "2":
+                    System.out.print("Ticket ID to show: ");
+                    String tid = sc.nextLine().trim();
+                    TicketManager.stringTo(tid);
+                    break;
+                case "3":
+                    System.out.print("Ticket ID to mark as paid: ");
+                    String paidId = sc.nextLine().trim();
+                    TicketManager.Paid(paidId);
+                    break;
+                case "4":
+                    System.out.println("Exit operator logged out.");
+                    UserManager.saveToFile();
+                    ParkingSpotManager.save();
+                    return;
+                default:
+                    System.out.println("Invalid option.");
+            }
+        }
+    }
+
+    private static void CustomerMenu() {
+        while (true) {
+            System.out.println("\n--- Customer Menu ---");
+            System.out.println("1. Create ticket");
+            System.out.println("2. Show ticket (by ticket id)");
+            System.out.println("3. Save ticket report (enter/exit times)");
+            System.out.println("4. Back to main");
+
+            System.out.print("Choice: ");
+            String c = sc.nextLine().trim();
+            switch (c) {
+                case "1":
+                    System.out.print("Your name: ");
+                    String cname = sc.nextLine().trim();
+                    System.out.print("Desired spot id: ");
+                    String cspot = sc.nextLine().trim();
+                    Customer customer = new Customer(cname, cspot);
+                    String ticketId = customer.getTicket().getTicketId();
+                    System.out.println("Ticket created. Ticket ID: " + ticketId);
+          
+                    break;
+                case "2":
+                    System.out.print("Ticket ID to show: ");
+                    String tid = sc.nextLine().trim();
+                    TicketManager.stringTo(tid);
+                    break;
+                case "3":
+                    System.out.print("Customer name (for report): ");
+                    String rn = sc.nextLine().trim();
+                    System.out.print("Spot id used: ");
+                    String rsp = sc.nextLine().trim();
+                    System.out.print("Entry hour (0-23): ");
+                    int eH = readIntInput();
+                    System.out.print("Entry minute (0-59): ");
+                    int eM = readIntInput();
+                    System.out.print("Exit hour (0-23): ");
+                    int xH = readIntInput();
+                    System.out.print("Exit minute (0-59): ");
+                    int xM = readIntInput();
+
+                    TicketManager tm = new TicketManager(rn, rsp);
+                    tm.storeTicketReport(eH, eM, xH, xM);
+                    System.out.println("Report saved for ticket id: " + tm.getTicketId());
+                    break;
+                case "4":
+                    return;
+                default:
+                    System.out.println("Invalid option.");
+            }
+        }
+    }
+
+    private static int readIntInput() {
+        while (true) {
+            String s = sc.nextLine().trim();
+            try {
+                return Integer.parseInt(s);
+            } catch (NumberFormatException ex) {
+                System.out.print("Please enter a valid integer: ");
+            }
+        }
+    }
+}
